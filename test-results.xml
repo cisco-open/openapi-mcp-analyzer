@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites time="0.449">
+<testsuite name="mcp-tools.bats" tests="14" failures="0" errors="0" skipped="0" time="0.449" timestamp="2025-10-20T17:12:53" hostname="CSCO-W-PW0EPTZM">
+    <testcase classname="mcp-tools.bats" name="Tool 1: get_upload_instructions - Returns workflow instructions" time="0.023" />
+    <testcase classname="mcp-tools.bats" name="Tool 2: get_document_info - Returns API title and version" time="0.031" />
+    <testcase classname="mcp-tools.bats" name="Tool 3: list_operations - Lists all operations" time="0.037" />
+    <testcase classname="mcp-tools.bats" name="Tool 3b: list_operations - Filters by GET method" time="0.028" />
+    <testcase classname="mcp-tools.bats" name="Tool 4: search_operations - Finds operations by query" time="0.026" />
+    <testcase classname="mcp-tools.bats" name="Tool 5: extract_operations - Extracts with default pagination" time="0.038" />
+    <testcase classname="mcp-tools.bats" name="Tool 5b: extract_operations - Paginates with page_size=2" time="0.056" />
+    <testcase classname="mcp-tools.bats" name="Tool 5c: extract_operations - Filters by deprecated=true" time="0.030" />
+    <testcase classname="mcp-tools.bats" name="Tool 6: get_security_schemes - Returns security definitions" time="0.030" />
+    <testcase classname="mcp-tools.bats" name="Tool 7: get_schemas - Returns data models" time="0.032" />
+    <testcase classname="mcp-tools.bats" name="Tool 8: validate_structure - Validates OpenAPI document" time="0.027" />
+    <testcase classname="mcp-tools.bats" name="Tool 9: get_statistics - Returns API statistics" time="0.049" />
+    <testcase classname="mcp-tools.bats" name="Error Handling: Invalid document ID returns error" time="0.020" />
+    <testcase classname="mcp-tools.bats" name="Error Handling: extract_operations with invalid page returns error" time="0.022">
+        <system-out>Cleaning up test environment...
+Cleanup complete</system-out>
+    </testcase>
+
+</testsuite>
+</testsuites>

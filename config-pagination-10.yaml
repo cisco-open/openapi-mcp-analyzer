@@ -1,0 +1,31 @@
+# Example configuration with smaller page size (10 items)
+# Use this for more granular pagination during testing or with smaller result sets
+
+# Logging configuration
+logLevel: DEBUG
+
+# Server ports
+uploadPort: 3002
+mcpPort: 3001
+
+# Datastore configuration
+datastoreDir: ./datastore
+datastoreQuotaGB: 10
+cacheMaxSize: 100
+
+# Pagination: Set to 10 for smaller pages (useful for testing)
+# All MCP tools and resources will use this as the default:
+# - extract_operations (page_size parameter)
+# - list_documents (limit parameter)
+# - get_upload_history (limit parameter)
+defaultPageSize: 10
+
+# Spectify integration
+spectify:
+  enabled: true
+  baseUrl: 'http://localhost:3004'
+  timeout: 300000
+  retries: 3
+  retryDelay: 1000
+  gracefulDegradation: true
+  retryInterval: 30000

@@ -1,0 +1,48 @@
+# OpenAPI Analysis MCP Server Configuration
+
+# Logging configuration
+# Valid levels: DEBUG, INFO, WARN, ERROR
+# Default: DEBUG (for development)
+logLevel: DEBUG
+
+# HTTP Upload API server port
+uploadPort: 3002
+
+# MCP server port (StreamableHTTP transport)
+mcpPort: 3001
+
+# Directory for storing uploaded documents (large files)
+storageDir: ./uploads
+
+# Document time-to-live in hours (auto-cleanup)
+documentTtlHours: 24
+
+# Default page size for all pagination (tools, resources, lists)
+# Can be overridden via DEFAULT_PAGE_SIZE env var or --default-page-size CLI arg
+# Default: 50 (set to 10 for more granular pagination)
+defaultPageSize: 50
+
+# Linting orchestrator integration
+# Set enabled: false to disable linting orchestrator integration entirely
+orchestrator:
+  enabled: true  # Set to false to run without the linting orchestrator (disables 5 lint tools)
+  baseUrl: 'http://localhost:3004'  # Companion mode uses port 3004 (standalone uses 3003)
+  timeout: 300000  # 5 minutes (milliseconds)
+  retries: 3
+  retryDelay: 1000  # 1 second (milliseconds)
+  gracefulDegradation: true  # If true, MCP continues without the orchestrator (recommended)
+  retryInterval: 30000  # Auto-reconnect interval in milliseconds (0 = disabled)
+
+# Batch analysis configuration
+# Requires Spectify to be enabled and available
+# Batch state is in-memory only — lost on server restart (by design)
+batch:
+  enabled: true              # Set to false to disable batch tools entirely
+  maxDocumentsPerBatch: 1000 # Maximum documents per batch
+  maxConcurrency: 30         # Maximum concurrent lint jobs per batch (was 10)
+  defaultConcurrency: 15     # Default concurrency when not specified (was 5)
+  resultRetention: 3600000   # How long to keep completed batch results (ms, default: 1h)
+  maxActiveBatches: 10       # Maximum simultaneously running batches
+  lintPollInterval: 1000     # Polling fallback interval in ms (was 2000; callbacks are primary)
+  lintPollTimeout: 600000    # Maximum time to wait for a single lint job (ms, default: 10min)
+  callbackGracePeriod: 30000 # Wait for callback this long before falling back to polling (ms, default: 30s)

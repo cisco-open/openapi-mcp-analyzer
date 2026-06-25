@@ -1,0 +1,783 @@
+mcpdesc: 0.5.2
+info:
+  name: openapi-analysis-mcp
+  version: 0.11.0
+  protocolVersion: "2025-06-18"
+transports:
+  - type: streamable-http
+    url: http://localhost:3001/mcp
+capabilities:
+  prompts:
+    listChanged: false
+  resources:
+    listChanged: false
+  tools:
+    listChanged: false
+tools:
+  - name: get_upload_instructions
+    description: "⚠️ IMPORTANT: Call this FIRST to learn how to upload OpenAPI documents before using other analysis tools. Returns complete workflow instructions."
+    inputSchema:
+      type: object
+      properties: {}
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_document_info
+    description: "Get basic information about an uploaded OpenAPI document (title, version, description, servers). NOTE: Documents must first be uploaded via HTTP POST to the upload API to obtain a documentId."
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: list_operations
+    description: List all API operations from an OpenAPI document with details (path, method, summary, parameters, etc.). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+        method:
+          type: string
+          description: "Optional: filter by HTTP method (GET, POST, etc.)"
+        includeDeprecated:
+          type: boolean
+          default: true
+          description: Whether to include deprecated operations
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: search_operations
+    description: Search for API operations by path, summary, description, operationId, or tags. Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+        query:
+          type: string
+          description: Search query (case-insensitive)
+      required:
+        - documentId
+        - query
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_security_schemes
+    description: Get all security schemes defined in the OpenAPI document (authentication methods). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_schemas
+    description: Get all data schemas/models defined in the OpenAPI document (request/response structures). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: validate_structure
+    description: Perform basic validation of OpenAPI document structure (checks for required fields). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_statistics
+    description: Get statistics about the API (operation count, methods distribution, schemas count, etc.). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: extract_operations
+    description: |-
+      Purpose: Extract detailed operation metadata from an OpenAPI document with pagination and filtering. Returns comprehensive info per operation (summary, operationId, parameters, request body, responses, tags, deprecation). Supports OpenAPI 3.x and Swagger 2.0.
+
+      Use when:
+      - You need full operation details beyond what list_operations provides
+      - Paginating through a large API to evaluate operations in batches
+      - Filtering operations by method, tag, or deprecation status
+
+      Behavior:
+      - Paginated: page starts at 1, page_size defaults to 50 (max 200)
+      - Filters (method, tag, deprecated) are applied before pagination
+      - Without filters, uses optimized built-in pagination; with filters, paginates filtered results
+
+      Returns:
+      - operations array with full metadata per operation
+      - Pagination envelope: page, page_size, total_pages, total_operations, has_next_page, has_previous_page
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+        page:
+          type: number
+          description: "Page number for pagination (starts at 1, default: 1)"
+        page_size:
+          type: number
+          description: "Number of operations per page (default: 50, max: 200)"
+        method:
+          type: string
+          description: Filter by HTTP method (GET, POST, PUT, DELETE, etc.)
+        tag:
+          type: string
+          description: Filter by tag
+        deprecated:
+          type: boolean
+          description: Filter by deprecation status (true for deprecated only, false for non-deprecated only)
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: list_documents
+    description: List all stored OpenAPI documents with metadata (name, version, tags, organization, etc.). Supports pagination and sorting.
+    inputSchema:
+      type: object
+      properties:
+        limit:
+          type: number
+          description: "Max results (default: 50)"
+        offset:
+          type: number
+          description: "Pagination offset (default: 0)"
+        sortBy:
+          type: string
+          enum:
+            - name
+            - uploadedAt
+            - updatedAt
+          description: "Sort field (default: uploadedAt)"
+        sortOrder:
+          type: string
+          enum:
+            - asc
+            - desc
+          description: "Sort order (default: desc)"
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: search_datastore
+    description: Search for OpenAPI documents by name, tags, organization, or version. Returns matching document metadata.
+    inputSchema:
+      type: object
+      properties:
+        name:
+          type: string
+          description: API name (partial match, case-insensitive)
+        tags:
+          type: array
+          items:
+            type: string
+          description: Filter by tags (matches if any tag matches)
+        organization:
+          type: string
+          description: Filter by organization (partial match)
+        version:
+          type: string
+          description: Filter by version (exact match)
+        isLatest:
+          type: boolean
+          description: "Only latest versions (default: all versions)"
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_upload_history
+    description: Get complete upload history for a document (audit trail of all uploads). Shows who uploaded, when, from which source, and with what context.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID
+        limit:
+          type: number
+          description: "Max results (default: 50)"
+        offset:
+          type: number
+          description: "Pagination offset (default: 0)"
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_upload_details
+    description: Get details of a specific upload event by uploadId. Returns metadata about who uploaded, from where, and any associated context.
+    inputSchema:
+      type: object
+      properties:
+        uploadId:
+          type: string
+          description: The upload ID from upload response or history
+      required:
+        - uploadId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: lint_document
+    description: |-
+      Purpose: Submit an OpenAPI document for asynchronous linting. Returns a job ID to poll with get_lint_status, then retrieve results with get_lint_results.
+
+      Use when:
+      - Linting a single document against a specific or default ruleset
+      - You need the job ID for status polling
+
+      Behavior:
+      - Asynchronous: returns immediately with a job ID; linting runs in background (30-60s for large docs)
+      - Cached: identical requests return the cached job ID unless options.forceRun=true
+      - Capacity: under high load, returns error "ServerAtCapacity" with retryAfter (seconds). Wait and resubmit.
+      - For bulk linting (>5 documents), prefer create_batch which manages concurrency and retries internally.
+
+      Returns:
+      - jobId, status, rulesetName, rulesetVersion on success
+      - ServerAtCapacity error with retryAfter, activeJobs, maxJobs under load
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID from upload (UUID format)
+        rulesetName:
+          type: string
+          description: Ruleset to use (e.g., "pubhub", "spectral-oas"). Omit for default.
+        rulesetVersion:
+          type: string
+          description: Specific ruleset version (e.g., "1.0.0"). Defaults to latest.
+        options:
+          type: object
+          properties:
+            forceRun:
+              type: boolean
+              description: "Bypass cache and force a new lint run (default: false)"
+            failOnError:
+              type: boolean
+              description: "Whether to fail job on first error (default: false)"
+            severity:
+              type: string
+              enum:
+                - error
+                - warn
+                - info
+                - hint
+              description: 'Minimum severity to report (default: "hint")'
+          additionalProperties: false
+          description: Additional linting options
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_lint_status
+    description: |-
+      Purpose: Check the progress of a lint job submitted via lint_document.
+
+      Use when:
+      - Polling after lint_document returns a jobId
+      - Waiting for job completion before calling get_lint_results
+
+      Behavior:
+      - Returns current status: queued, running, completed, or failed
+      - Poll every 5-10 seconds for large documents
+      - Once status is "completed", call get_lint_results to retrieve findings
+
+      Returns:
+      - jobId, status, progress percentage, timestamps
+    inputSchema:
+      type: object
+      properties:
+        jobId:
+          type: string
+          description: The job ID returned from lint_document
+      required:
+        - jobId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_lint_results
+    description: |-
+      Purpose: Retrieve lint findings for a completed job. Final step in the lint workflow: lint_document → get_lint_status → get_lint_results.
+
+      IMPORTANT — Scalability workflow:
+      - For any job, start with format="stats" to see total counts and rule breakdown
+      - If totalIssues > 100, do NOT use format="full" — use browse_lint_results instead
+      - The "stats" format shows which rules produce the most issues and which paths are most affected
+
+      Formats:
+      - "stats": Aggregated statistics only — rule breakdown, severity counts, top paths (RECOMMENDED FIRST CALL)
+      - "summary": Job summary with counts only (no individual issues)
+      - "issues-only": All issues array (WARNING: can be very large for big documents)
+      - "full": Complete result including execution details (WARNING: can be very large)
+
+      Returns:
+      - Stats: jobId, status, summary, ruleBreakdown array, topPaths array
+      - Summary: jobId, status, aggregated counts
+      - Issues-only: jobId, issues array
+      - Full: Complete lint job result
+    inputSchema:
+      type: object
+      properties:
+        jobId:
+          type: string
+          description: The job ID returned from lint_document
+        format:
+          type: string
+          enum:
+            - full
+            - summary
+            - issues-only
+            - stats
+          description: 'Result format. Use "stats" first for large results. Default: "full".'
+      required:
+        - jobId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: browse_lint_results
+    description: |-
+      Purpose: Navigate and explore lint results page by page with filtering. Use after calling get_lint_results with format="stats" to understand the scope.
+
+      Use when:
+      - You need to drill down into specific categories of lint issues
+      - The total issue count is large (100+) and you want to explore in batches
+      - You want to focus on errors first, then warnings, or a specific rule
+
+      Workflow:
+      1. Call get_lint_results(format="stats") to see total counts and rule breakdown
+      2. Call browse_lint_results to page through specific subsets
+      3. Summarize findings after sampling representative pages
+
+      Filtering:
+      - severity: Focus on errors (0), warnings (1), info (2), or hints (3)
+      - rule: Focus on a specific rule ID (from the stats ruleBreakdown)
+      - pathPrefix: Focus on issues in a specific API path (dot-separated, e.g. "paths./pets")
+      - Filters can be combined (AND logic)
+
+      Pagination:
+      - page: 1-indexed page number (default: 1)
+      - pageSize: items per page (default: 50, max: 200)
+
+      Returns: Filtered issues array + pagination metadata + full job summary (always)
+    inputSchema:
+      type: object
+      properties:
+        jobId:
+          type: string
+          description: The job ID returned from lint_document
+        page:
+          type: number
+          description: "Page number, 1-indexed (default: 1)"
+        pageSize:
+          type: number
+          description: "Issues per page (default: 50, max: 200)"
+        severity:
+          type: number
+          description: "Filter by severity: 0=error, 1=warn, 2=info, 3=hint"
+        rule:
+          type: string
+          description: Filter by rule ID (exact match from stats ruleBreakdown)
+        pathPrefix:
+          type: string
+          description: Filter issues whose path starts with this prefix (dot-separated, e.g. "paths./pets")
+      required:
+        - jobId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: list_rulesets
+    description: List all available rulesets that can be used for linting OpenAPI documents. Shows ruleset metadata including available versions.
+    inputSchema:
+      type: object
+      properties: {}
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: invalidate_lint_cache
+    description: Invalidate cached lint results for a document. Use this after updating a document to force re-linting.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID to invalidate cache for
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: create_batch
+    description: |-
+      Purpose: Create and start a batch lint analysis across multiple OpenAPI documents. Resolves documents by explicit IDs or search filters. Returns a batchId for polling with get_batch_status / get_batch_results.
+
+      Use when:
+      - Linting more than 5 documents at once (prefer this over repeated lint_document calls)
+      - Linting all documents matching a filter (tags, organization, name, date range)
+
+      Behavior:
+      - Resolves documents: provide documentIds explicitly, OR use filter params (tags, organization, name, isLatest, uploadedAfter/Before)
+      - Manages concurrency and retries internally (handles Spectify capacity limits)
+      - continueOnError=true (default): partial results available even if some documents fail
+      - In-memory only: batch state is lost on server restart. Re-submit if batchNotFound.
+
+      Returns:
+      - batchId, status, documentCount, progress on creation
+      - Use get_batch_status to poll, get_batch_results for findings
+    inputSchema:
+      type: object
+      properties:
+        documentIds:
+          type: array
+          items:
+            type: string
+          description: Explicit document IDs to lint. If omitted, uses filter parameters below.
+        tags:
+          type: array
+          items:
+            type: string
+          description: Filter documents by tags (matches if any tag matches)
+        organization:
+          type: string
+          description: Filter by organization (partial match)
+        name:
+          type: string
+          description: Filter by API name (partial match)
+        isLatest:
+          type: boolean
+          description: "Only latest document versions (default: true when using filters)"
+        uploadedAfter:
+          type: string
+          description: Only documents uploaded after this date (ISO 8601)
+        uploadedBefore:
+          type: string
+          description: Only documents uploaded before this date (ISO 8601)
+        rulesetName:
+          type: string
+          description: Ruleset to use for linting (e.g., "pubhub", "spectral-oas"). Omit for default.
+        rulesetNames:
+          type: array
+          items:
+            type: string
+          description: Lint against multiple rulesets in one batch (e.g., ["pubhub", "spectral-oas"]). Takes priority over rulesetName.
+        rulesetVersion:
+          type: string
+          description: Specific ruleset version. Defaults to latest.
+        lintOptions:
+          type: object
+          properties:
+            forceRun:
+              type: boolean
+              description: Bypass cache and force new lint run
+            severity:
+              type: string
+              enum:
+                - error
+                - warn
+                - info
+                - hint
+              description: Minimum severity to report
+          additionalProperties: false
+          description: Additional linting options
+        batchName:
+          type: string
+          description: Human-readable name for this batch
+        concurrency:
+          type: number
+          description: "Number of concurrent lint jobs (default: from config)"
+        continueOnError:
+          type: boolean
+          description: "Continue processing if individual documents fail (default: true)"
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_batch_status
+    description: Get the current status and progress of a batch lint job. Poll this after create_batch. ⚠️ Batch state is in-memory only — if batchNotFound, re-submit with create_batch.
+    inputSchema:
+      type: object
+      properties:
+        batchId:
+          type: string
+          description: The batch ID returned from create_batch
+        includeDocumentDetails:
+          type: boolean
+          description: "Include per-document status breakdown (default: false)"
+      required:
+        - batchId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: get_batch_results
+    description: |-
+      Purpose: Retrieve lint results for a completed or partially completed batch. Supports multiple output formats and per-document pagination.
+
+      Use when:
+      - get_batch_status shows progress or completion
+      - You need aggregated findings or per-document drill-down
+
+      Behavior:
+      - format="summary" (default): aggregated issue counts across all documents
+      - format="full": complete results for every document in one response
+      - format="per-document": paginated results (use page/pageSize), or filter to one document with documentId
+      - In-memory only: batch state is lost on server restart
+
+      Returns:
+      - Summary: batchId, aggregated counts by severity, per-document pass/fail
+      - Full: batchId + full lint results array
+      - Per-document: paginated document results with lint findings
+    inputSchema:
+      type: object
+      properties:
+        batchId:
+          type: string
+          description: The batch ID returned from create_batch
+        format:
+          type: string
+          enum:
+            - summary
+            - full
+            - per-document
+          description: "Result format: summary (default), full, or per-document with pagination"
+        documentId:
+          type: string
+          description: Get results for a specific document within the batch
+        page:
+          type: number
+          description: "Page number for per-document format (starts at 1, default: 1)"
+        pageSize:
+          type: number
+          description: "Results per page for per-document format (default: 20)"
+      required:
+        - batchId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: list_batches
+    description: List active and recent batch lint jobs. Returns batch metadata, status, and progress. ⚠️ Batch state is in-memory only — list is empty after server restart.
+    inputSchema:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - created
+            - running
+            - completed
+            - failed
+            - cancelled
+            - partial
+          description: Filter by batch status
+        limit:
+          type: number
+          description: "Max results (default: 20)"
+        offset:
+          type: number
+          description: "Pagination offset (default: 0)"
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: cancel_batch
+    description: Cancel a running batch lint job. Already-completed document results are preserved. ⚠️ Batch state is in-memory only.
+    inputSchema:
+      type: object
+      properties:
+        batchId:
+          type: string
+          description: The batch ID returned from create_batch
+      required:
+        - batchId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: compare_documents
+    description: |-
+      Purpose: Compare two revisions of an OpenAPI document and generate a changelog of all changes (additions, modifications, removals, deprecations) across endpoints, schemas, parameters, and security.
+
+      Use when:
+      - Comparing two uploaded documents (e.g., v1 vs v2 of the same API)
+      - Generating a human-readable changelog between API versions
+      - Reviewing what changed before or after an API update
+
+      Behavior:
+      - Uses oasdiff CLI (250+ change checks) to produce a structured diff
+      - Input: Two document IDs (base = older version, revision = newer version)
+      - Output format: markdown (readable summary), json (structured for programmatic use), or text (plain)
+      - Includes breaking and non-breaking changes at all severity levels
+      - Documents must already be uploaded (use get_upload_instructions if needed)
+
+      Returns: Formatted changelog between the two documents
+    inputSchema:
+      type: object
+      properties:
+        baseDocumentId:
+          type: string
+          description: The document ID of the base (older) document
+        revisionDocumentId:
+          type: string
+          description: The document ID of the revision (newer) document
+        format:
+          type: string
+          enum:
+            - markdown
+            - json
+            - text
+          description: "Output format (default: markdown)"
+      required:
+        - baseDocumentId
+        - revisionDocumentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+  - name: detect_breaking_changes
+    description: |-
+      Purpose: Detect breaking changes between two revisions of an OpenAPI document. Returns only backward-incompatible changes that would break existing API consumers.
+
+      Use when:
+      - Checking if a new API version introduces breaking changes
+      - Validating backward compatibility before release
+      - CI/CD gatekeeping for API contract changes
+
+      Behavior:
+      - Uses oasdiff's catalog of 250+ breaking change checks
+      - Checks for: removed endpoints, required new parameters, response schema changes, authentication changes, type narrowing, enum value removal, and many more
+      - Each change is classified with an ID, severity level (ERR or WARN), and description
+      - Input: Two document IDs (base = older version, revision = newer version)
+      - Output format: json (structured list of breaking changes, default), markdown (readable), or text
+      - failOn option: Set to 'ERR' for errors only or 'WARN' to include warnings
+
+      Returns: List of breaking changes with IDs, severities, and descriptions. Empty list = backward compatible.
+    inputSchema:
+      type: object
+      properties:
+        baseDocumentId:
+          type: string
+          description: The document ID of the base (older) document
+        revisionDocumentId:
+          type: string
+          description: The document ID of the revision (newer) document
+        format:
+          type: string
+          enum:
+            - markdown
+            - json
+            - text
+          description: "Output format (default: json)"
+        failOn:
+          type: string
+          enum:
+            - ERR
+            - WARN
+          description: 'Severity level to consider as "breaking" (default: ERR). WARN includes warnings too.'
+      required:
+        - baseDocumentId
+        - revisionDocumentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+    execution:
+      taskSupport: forbidden
+resources:
+  - name: documents
+    uri: documents://list
+    description: List all uploaded OpenAPI documents
+    mimeType: application/json
+resourceTemplates:
+  - name: document
+    uriTemplate: openapi://{documentId}
+    description: Get detailed information about a specific document
+    mimeType: application/json
+prompts:
+  - name: upload-workflow
+    description: Instructions for uploading and analyzing OpenAPI documents
+x-cisco-metadata:
+  version: 0.2.0
+  dump:
+    toolName: mcpcontract
+    toolVersion: 0.27.0
+    createdAt: "2026-03-18T09:41:43.450Z"
+    serverConfig:
+      name: openapi-analysis-mcp
+      transport: streamable-http
+      url: http://localhost:3001/mcp
+    runtimeObservations:
+      mcpProtocolUsed: "2025-06-18"
+      sessionIdSupported: false
+      pingSupported: true
+      pingLatencyMs: 7
+    cors:
+      browserReady: true
+      responseHeaders: {}
+      preflight:
+        tested: true
+        status: 204
+        accessControlAllowOrigin: http://localhost:3000
+        accessControlAllowMethods:
+          - GET
+          - HEAD
+          - PUT
+          - PATCH
+          - POST
+          - DELETE
+        accessControlAllowHeaders:
+          - Content-Type
+          - Mcp-Session-Id
+    clientCapabilities:
+      roots:
+        listChanged: true
+      sampling: {}

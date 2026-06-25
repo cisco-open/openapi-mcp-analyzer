@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+*.log
+.env
+.DS_Store
+uploads/
+datastore/
+temp/
+tmp
+*.tmp
+
+# source code as reference materials for Coding Assistant
+ref/

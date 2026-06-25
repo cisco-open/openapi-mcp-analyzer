@@ -1,0 +1,171 @@
+version: https://developer.cisco.com/mcp_contract_dump/schema/0.2.1
+dumpDetails:
+  toolName: mcpcontract
+  toolVersion: 0.5.1
+  createdAt: 2025-11-06T14:45:38.903Z
+  mcpServerConfig:
+    name: mcp-openapi-analyzer
+    transport: streamable-http
+    url: http://localhost:3001/mcp
+  dumpExecution:
+    mcpProtocolUsed: 2025-06-18
+    sessionIdSupported: false
+serverInfo:
+  name: openapi-analysis-mcp
+  version: 0.3.0
+  protocolVersion: 2025-06-18
+  capabilities:
+    completions: {}
+    prompts:
+      listChanged: true
+    resources:
+      listChanged: true
+    tools:
+      listChanged: true
+clientCapabilities:
+  roots:
+    listChanged: true
+  sampling: {}
+tools:
+  - name: get_upload_instructions
+    description: "⚠️ IMPORTANT: Call this FIRST to learn how to upload OpenAPI documents before using other analysis tools. Returns complete workflow instructions."
+    inputSchema:
+      type: object
+      properties: {}
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: get_document_info
+    description: "Get basic information about an uploaded OpenAPI document (title, version, description, servers). NOTE: Documents must first be uploaded via HTTP POST to the upload API to obtain a documentId."
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: list_operations
+    description: List all API operations from an OpenAPI document with details (path, method, summary, parameters, etc.). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+        method:
+          type: string
+          description: "Optional: filter by HTTP method (GET, POST, etc.)"
+        includeDeprecated:
+          type: boolean
+          default: true
+          description: Whether to include deprecated operations
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: search_operations
+    description: Search for API operations by path, summary, description, operationId, or tags. Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+        query:
+          type: string
+          description: Search query (case-insensitive)
+      required:
+        - documentId
+        - query
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: get_security_schemes
+    description: Get all security schemes defined in the OpenAPI document (authentication methods). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: get_schemas
+    description: Get all data schemas/models defined in the OpenAPI document (request/response structures). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: validate_structure
+    description: Perform basic validation of OpenAPI document structure (checks for required fields). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: get_statistics
+    description: Get statistics about the API (operation count, methods distribution, schemas count, etc.). Requires a documentId from a previously uploaded document.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+  - name: extract_operations
+    description: Extract detailed operation information from an OpenAPI document with pagination support. Returns comprehensive metadata about each API operation including summary, description, operationId, parameters, request body, responses, tags, and deprecation status. Useful for LLMs to evaluate API summaries using smaller, paginated datasets. Supports both OpenAPI 3.x and Swagger 2.0.
+    inputSchema:
+      type: object
+      properties:
+        documentId:
+          type: string
+          description: The document ID returned from the upload endpoint
+        page:
+          type: number
+          description: "Page number for pagination (starts at 1, default: 1)"
+        page_size:
+          type: number
+          description: "Number of operations per page (default: 50, max: 200)"
+        method:
+          type: string
+          description: Filter by HTTP method (GET, POST, PUT, DELETE, etc.)
+        tag:
+          type: string
+          description: Filter by tag
+        deprecated:
+          type: boolean
+          description: Filter by deprecation status (true for deprecated only, false for non-deprecated only)
+      required:
+        - documentId
+      additionalProperties: false
+      $schema: http://json-schema.org/draft-07/schema#
+resources:
+  - name: documents
+    uri: documents://list
+    description: List all uploaded OpenAPI documents
+    mimeType: application/json
+resourceTemplates:
+  - name: document
+    uriTemplate: openapi://{documentId}
+    description: Get detailed information about a specific document
+    mimeType: application/json
+prompts:
+  - name: upload-workflow
+    description: Instructions for uploading and analyzing OpenAPI documents

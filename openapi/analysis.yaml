@@ -1,0 +1,506 @@
+openapi: 3.1.0
+info:
+  title: Analysis API
+  version: 0.1.0
+  description: |
+    HTTP REST API for managing and analyzing OpenAPI documents:
+    - Uploading OpenAPI/Swagger documents (JSON or YAML)
+    - Listing and searching stored documents
+    - Retrieving document metadata
+    - Deleting documents
+    - Getting storage statistics
+    
+    The API uses metadata headers for enriching documents with additional context.
+  contact:
+    url: https://github.com/cisco-open/openapi-mcp-analyzer
+  
+servers:
+  - url: http://localhost:3002
+    description: Development server
+
+tags:
+  - name: Documents
+    description: Document management operations
+  - name: Search
+    description: Document search and query operations
+  - name: Statistics
+    description: Storage and system statistics
+  - name: Health check
+    description: Health check endpoints
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      description: Check the health status of the HTTP API server
+      operationId: getHealth
+      tags:
+        - Health check
+      responses:
+        '200':
+          description: Server is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  cache:
+                    $ref: '#/components/schemas/CacheStats'
+                  datastore:
+                    $ref: '#/components/schemas/DatastoreStats'
+
+  /upload:
+    post:
+      summary: Upload OpenAPI document
+      description: |
+        Upload an OpenAPI or Swagger document for analysis.
+        
+        Supports JSON and YAML formats (OpenAPI 3.x and Swagger 2.0).
+        Use metadata headers to provide additional context about the API.
+      operationId: uploadDocument
+      tags:
+        - Documents
+      parameters:
+        - name: X-Filename
+          in: header
+          description: Original filename of the document
+          schema:
+            type: string
+            example: petstore.yaml
+        - name: X-API-Name
+          in: header
+          description: Name of the API
+          schema:
+            type: string
+            example: Pet Store API
+        - name: X-Tags
+          in: header
+          description: Comma-separated tags for categorization
+          schema:
+            type: string
+            example: retail,pets,public
+        - name: X-Owner
+          in: header
+          description: Owner or team responsible for the API
+          schema:
+            type: string
+            example: platform-team
+        - name: X-Organization
+          in: header
+          description: Organization that owns the API
+          schema:
+            type: string
+            example: Acme Corp
+        - name: X-Description
+          in: header
+          description: Additional description of the API
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              example: |
+                {
+                  "openapi": "3.0.0",
+                  "info": {"title": "Example API", "version": "1.0.0"},
+                  "paths": {}
+                }
+          application/yaml:
+            schema:
+              type: string
+              example: |
+                openapi: 3.0.0
+                info:
+                  title: Example API
+                  version: 1.0.0
+                paths: {}
+          application/x-yaml:
+            schema:
+              type: string
+          text/yaml:
+            schema:
+              type: string
+      responses:
+        '200':
+          description: Document uploaded successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+                  documentId:
+                    type: string
+                    format: uuid
+                    example: 550e8400-e29b-41d4-a716-446655440000
+                  message:
+                    type: string
+                    example: Document uploaded successfully
+                  size:
+                    type: integer
+                    description: Size in bytes
+                    example: 12345
+                  format:
+                    type: string
+                    enum: [json, yaml]
+                    example: yaml
+        '400':
+          description: Invalid request or document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /documents:
+    get:
+      summary: List documents
+      description: Retrieve a list of all stored OpenAPI documents with metadata
+      operationId: listDocuments
+      tags:
+        - Documents
+      responses:
+        '200':
+          description: List of documents retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DocumentListItem'
+                  cache:
+                    $ref: '#/components/schemas/CacheStats'
+                  datastore:
+                    $ref: '#/components/schemas/DatastoreStats'
+
+  /documents/{id}:
+    get:
+      summary: Get document details
+      description: Retrieve detailed information about a specific document
+      operationId: getDocument
+      tags:
+        - Documents
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Document UUID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Document details retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  metadata:
+                    $ref: '#/components/schemas/DocumentMetadata'
+                  openapi:
+                    type: string
+                    description: OpenAPI version (e.g., "3.0.0", "3.1.0")
+                    example: "3.0.0"
+                  info:
+                    type: object
+                    description: OpenAPI info object
+                    properties:
+                      title:
+                        type: string
+                      version:
+                        type: string
+                      description:
+                        type: string
+        '404':
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    
+    delete:
+      summary: Delete document
+      description: Permanently delete a document from the datastore
+      operationId: deleteDocument
+      tags:
+        - Documents
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Document UUID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Document deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    example: true
+        '404':
+          description: Document not found
+
+  /search:
+    post:
+      summary: Search documents
+      description: Search for documents using various filters and criteria
+      operationId: searchDocuments
+      tags:
+        - Search
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: Filter by API name (partial match)
+                  example: petstore
+                tags:
+                  type: array
+                  items:
+                    type: string
+                  description: Filter by tags (OR match)
+                  example: [retail, public]
+                organization:
+                  type: string
+                  description: Filter by organization
+                  example: Acme Corp
+                version:
+                  type: string
+                  description: Filter by OpenAPI version
+                  example: "3.0.0"
+                isLatest:
+                  type: boolean
+                  description: Filter for latest versions only
+                  example: true
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/SearchResult'
+                  count:
+                    type: integer
+                    example: 5
+
+  /stats:
+    get:
+      summary: Get statistics
+      description: Retrieve storage and system statistics
+      operationId: getStatistics
+      tags:
+        - Statistics
+      responses:
+        '200':
+          description: Statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cache:
+                    $ref: '#/components/schemas/CacheStats'
+                  datastore:
+                    $ref: '#/components/schemas/DatastoreStats'
+
+components:
+  schemas:
+    DocumentListItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        name:
+          type: string
+          example: Pet Store API
+        version:
+          type: string
+          example: "1.0.0"
+        filename:
+          type: string
+          example: petstore.yaml
+        uploadedAt:
+          type: string
+          format: date-time
+          example: "2025-12-03T15:30:00Z"
+        updatedAt:
+          type: string
+          format: date-time
+          example: "2025-12-03T16:00:00Z"
+        size:
+          type: integer
+          description: Size in bytes
+          example: 12345
+        format:
+          type: string
+          enum: [json, yaml]
+          example: yaml
+        tags:
+          type: array
+          items:
+            type: string
+          example: [retail, pets, public]
+        organization:
+          type: string
+          example: Acme Corp
+        isLatest:
+          type: boolean
+          example: true
+
+    DocumentMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        filename:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
+        uploadedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        size:
+          type: integer
+        format:
+          type: string
+          enum: [json, yaml]
+        tags:
+          type: array
+          items:
+            type: string
+        owner:
+          type: string
+        organization:
+          type: string
+        description:
+          type: string
+        isLatest:
+          type: boolean
+        stats:
+          type: object
+          description: Document analysis statistics
+          properties:
+            paths:
+              type: integer
+            operations:
+              type: integer
+            schemas:
+              type: integer
+
+    SearchResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        version:
+          type: string
+        filename:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        organization:
+          type: string
+        isLatest:
+          type: boolean
+        uploadedAt:
+          type: string
+          format: date-time
+        stats:
+          type: object
+          properties:
+            paths:
+              type: integer
+            operations:
+              type: integer
+            schemas:
+              type: integer
+
+    CacheStats:
+      type: object
+      properties:
+        size:
+          type: integer
+          description: Number of documents in cache
+          example: 5
+        maxSize:
+          type: integer
+          description: Maximum cache capacity
+          example: 100
+        hitRate:
+          type: number
+          format: float
+          description: Cache hit rate percentage
+          example: 85.5
+
+    DatastoreStats:
+      type: object
+      properties:
+        totalDocuments:
+          type: integer
+          description: Total number of documents in datastore
+          example: 42
+        totalSize:
+          type: integer
+          description: Total size in bytes
+          example: 5242880
+        quotaGB:
+          type: integer
+          description: Storage quota in GB
+          example: 10
+        usedPercent:
+          type: number
+          format: float
+          description: Percentage of quota used
+          example: 5.2
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          example: Invalid OpenAPI document

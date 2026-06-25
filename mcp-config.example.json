@@ -1,0 +1,18 @@
+{
+  "_comment": "The server must be running independently. Start it with: npm run dev",
+  
+  "mcpServers": {
+    "openapi-analysis": {
+      "url": "http://localhost:3001/mcp",
+      "transport": "streamable-http",
+      "_description": "StreamableHTTP transport with stateless pattern and concurrent connections"
+    }
+  },
+  
+  "_environment_variables": {
+    "UPLOAD_PORT": "HTTP upload server port (default: 3002)",
+    "MCP_PORT": "MCP server port (default: 3001)"
+  },
+  
+  "_usage": "npm run dev"
+}

@@ -1,0 +1,680 @@
+openapi: 3.1.0
+info:
+  title: Batch Analysis API
+  version: 0.1.0
+  description: |
+    REST API for batch linting of OpenAPI documents.
+
+    Provides an asynchronous job pattern for linting multiple documents
+    against one or more rulesets in a single operation. Batch state is
+    held in-memory only — lost on server restart by design.
+
+    **Workflow:** `POST /batches` → poll `GET /batches/:id` → retrieve
+    `GET /batches/:id/results`.
+
+    Requires Spectify lint orchestrator to be running and batch analysis
+    enabled in configuration.
+  contact:
+    url: https://github.com/cisco-open/openapi-mcp-analyzer
+
+servers:
+  - url: http://localhost:3002
+    description: Development server (same port as Analysis API)
+
+tags:
+  - name: Batches
+    description: Batch lint job management
+
+paths:
+  /batches:
+    post:
+      summary: Create batch lint job
+      description: |
+        Create and start a batch lint job. Documents are selected either
+        by explicit IDs or by search filters (tags, organization, name,
+        date range). The batch starts executing immediately in the
+        background.
+
+        Returns `202 Accepted` with a `Location` header pointing to the
+        batch status endpoint for polling.
+      operationId: createBatch
+      tags:
+        - Batches
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBatchRequest'
+      responses:
+        '202':
+          description: Batch created and execution started
+          headers:
+            Location:
+              description: URL to poll for batch status
+              schema:
+                type: string
+                example: /batches/550e8400-e29b-41d4-a716-446655440000
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateBatchResponse'
+        '400':
+          description: Validation error (no documents matched, limit exceeded, invalid body)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+              examples:
+                noDocuments:
+                  summary: No documents matched the filters
+                  value:
+                    error: NoDocuments
+                    message: "No documents matched the provided filters"
+                limitExceeded:
+                  summary: Too many documents
+                  value:
+                    error: LimitExceeded
+                    message: "Batch exceeds maximum of 1000 documents"
+        '503':
+          description: Batch analysis unavailable (Spectify down or batch disabled)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+              example:
+                error: BatchUnavailable
+                message: "Batch analysis not available. Ensure Spectify is running and batch is enabled in configuration."
+
+    get:
+      summary: List batches
+      description: |
+        List active and recent batch jobs with optional status filtering
+        and pagination. Sorted by creation time, newest first.
+      operationId: listBatches
+      tags:
+        - Batches
+      parameters:
+        - name: status
+          in: query
+          description: Filter by batch status
+          schema:
+            $ref: '#/components/schemas/BatchStatus'
+        - name: limit
+          in: query
+          description: Maximum number of results
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          description: Pagination offset
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: List of batches
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - batches
+                  - total
+                properties:
+                  batches:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ListBatchesItem'
+                  total:
+                    type: integer
+                    description: Total number of batches (before pagination)
+                    example: 42
+        '503':
+          description: Batch analysis unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+
+  /batches/{batchId}:
+    get:
+      summary: Get batch status
+      description: |
+        Poll batch progress. Use this endpoint to monitor a running batch
+        until it reaches a terminal status (`completed`, `failed`,
+        `cancelled`, or `partial`).
+
+        Optionally include per-document task statuses for detailed tracking.
+      operationId: getBatchStatus
+      tags:
+        - Batches
+      parameters:
+        - $ref: '#/components/parameters/batchId'
+        - name: includeDocumentDetails
+          in: query
+          description: Include per-document task statuses in the response
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Batch status retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchStatusResponse'
+        '404':
+          description: Batch not found (in-memory state may have expired or server restarted)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+              example:
+                error: batchNotFound
+                message: "Batch 550e8400-... not found. Batch state is ephemeral (in-memory only). If the server restarted, re-submit with POST /batches."
+        '503':
+          description: Batch analysis unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+
+    delete:
+      summary: Cancel batch
+      description: |
+        Cancel a running batch. Documents that have already completed
+        linting retain their results. Pending and running documents are
+        marked as cancelled.
+      operationId: cancelBatch
+      tags:
+        - Batches
+      parameters:
+        - $ref: '#/components/parameters/batchId'
+      responses:
+        '200':
+          description: Batch cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CancelBatchResponse'
+        '404':
+          description: Batch not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+        '503':
+          description: Batch analysis unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+
+  /batches/{batchId}/results:
+    get:
+      summary: Get batch results
+      description: |
+        Retrieve lint results for a completed (or partially completed)
+        batch. Three format options control the level of detail:
+
+        - `summary` (default): Aggregated statistics only — pass rate,
+          issue counts, top issues.
+        - `full`: Summary plus all per-document results in one response.
+        - `per-document`: Paginated per-document results with optional
+          single-document filtering.
+      operationId: getBatchResults
+      tags:
+        - Batches
+      parameters:
+        - $ref: '#/components/parameters/batchId'
+        - name: format
+          in: query
+          description: Result detail level
+          schema:
+            type: string
+            enum:
+              - summary
+              - full
+              - per-document
+            default: summary
+        - name: documentId
+          in: query
+          description: Filter results to a single document (for `per-document` format)
+          schema:
+            type: string
+            format: uuid
+        - name: page
+          in: query
+          description: Page number for `per-document` format (1-indexed)
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: pageSize
+          in: query
+          description: Results per page for `per-document` format
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 200
+      responses:
+        '200':
+          description: Batch results retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchResults'
+        '404':
+          description: Batch not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+        '503':
+          description: Batch analysis unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchError'
+
+components:
+  parameters:
+    batchId:
+      name: batchId
+      in: path
+      required: true
+      description: Batch job UUID (returned by `POST /batches`)
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    BatchStatus:
+      type: string
+      enum:
+        - created
+        - running
+        - completed
+        - failed
+        - cancelled
+        - partial
+      description: |
+        Batch lifecycle status:
+        - `created`: Job accepted, not yet started
+        - `running`: Actively linting documents
+        - `completed`: All documents linted successfully
+        - `failed`: All documents failed
+        - `cancelled`: Batch was cancelled by the user
+        - `partial`: Some documents succeeded, some failed
+
+    CreateBatchRequest:
+      type: object
+      description: |
+        Batch creation request. Provide either explicit `documentIds` or
+        search filters — not both.
+      properties:
+        documentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Explicit list of document IDs to lint
+        tags:
+          type: array
+          items:
+            type: string
+          description: Filter documents by tags (OR match)
+          example: ["internal", "v2"]
+        organization:
+          type: string
+          description: Filter documents by organization
+          example: platform
+        name:
+          type: string
+          description: Filter documents by name (partial match)
+        isLatest:
+          type: boolean
+          description: Filter for latest document versions only
+          default: true
+        uploadedAfter:
+          type: string
+          format: date-time
+          description: Filter documents uploaded after this date (ISO 8601)
+        uploadedBefore:
+          type: string
+          format: date-time
+          description: Filter documents uploaded before this date (ISO 8601)
+        rulesetName:
+          type: string
+          description: Single ruleset to lint against
+          example: oas-recommended
+        rulesetNames:
+          type: array
+          items:
+            type: string
+          description: Multiple rulesets to lint against (takes priority over rulesetName)
+          example: ["oas-recommended", "custom-ruleset"]
+        rulesetVersion:
+          type: string
+          description: Specific ruleset version
+        lintOptions:
+          type: object
+          properties:
+            forceRun:
+              type: boolean
+              description: Bypass Spectify lint cache
+              default: false
+            severity:
+              type: string
+              enum: [error, warn, info, hint]
+              description: Minimum severity level to include in results
+        batchName:
+          type: string
+          description: Human-readable batch name for identification
+          example: Weekly API Audit
+        concurrency:
+          type: integer
+          description: Number of documents to lint in parallel (clamped to server max)
+          minimum: 1
+        continueOnError:
+          type: boolean
+          description: Continue linting remaining documents when one fails
+          default: true
+
+    CreateBatchResponse:
+      type: object
+      required:
+        - batchId
+        - status
+        - documentCount
+        - message
+        - note
+      properties:
+        batchId:
+          type: string
+          format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+        status:
+          type: string
+          example: running
+        documentCount:
+          type: integer
+          example: 25
+        estimatedDuration:
+          type: string
+          example: "~3 minutes"
+        message:
+          type: string
+          example: "Batch lint started for 25 documents × 2 ruleset(s) with concurrency 10."
+        note:
+          type: string
+          example: "Batch state is in-memory only. If the server restarts, re-submit the batch."
+
+    BatchProgress:
+      type: object
+      required:
+        - totalDocuments
+        - completedDocuments
+        - failedDocuments
+        - runningDocuments
+        - pendingDocuments
+        - percentage
+      properties:
+        totalDocuments:
+          type: integer
+          example: 25
+        completedDocuments:
+          type: integer
+          example: 12
+        failedDocuments:
+          type: integer
+          example: 0
+        runningDocuments:
+          type: integer
+          example: 3
+        pendingDocuments:
+          type: integer
+          example: 10
+        percentage:
+          type: number
+          example: 48
+        estimatedTimeRemaining:
+          type: integer
+          description: Estimated remaining time in milliseconds
+          example: 60000
+
+    BatchStatusResponse:
+      type: object
+      required:
+        - batchId
+        - status
+        - progress
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        batchName:
+          type: string
+        status:
+          $ref: '#/components/schemas/BatchStatus'
+        progress:
+          $ref: '#/components/schemas/BatchProgress'
+        documents:
+          type: array
+          description: Per-document task statuses (only when includeDocumentDetails=true)
+          items:
+            $ref: '#/components/schemas/DocumentTaskStatus'
+
+    DocumentTaskStatus:
+      type: object
+      required:
+        - documentId
+        - documentName
+        - status
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        documentName:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed]
+        jobId:
+          type: string
+          description: Spectify lint job ID
+        error:
+          type: string
+          description: Error message if status is failed
+
+    ListBatchesItem:
+      type: object
+      required:
+        - batchId
+        - status
+        - createdAt
+        - documentCount
+        - progress
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        batchName:
+          type: string
+        status:
+          $ref: '#/components/schemas/BatchStatus'
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        documentCount:
+          type: integer
+          example: 25
+        rulesetName:
+          type: string
+        rulesetNames:
+          type: array
+          items:
+            type: string
+        progress:
+          type: object
+          properties:
+            percentage:
+              type: number
+              example: 100
+
+    CancelBatchResponse:
+      type: object
+      required:
+        - batchId
+        - status
+        - completedDocuments
+        - cancelledDocuments
+        - message
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          example: cancelled
+        completedDocuments:
+          type: integer
+          example: 12
+        cancelledDocuments:
+          type: integer
+          example: 13
+        message:
+          type: string
+          example: "Batch cancelled. 12 documents completed, 13 cancelled."
+
+    BatchResults:
+      type: object
+      required:
+        - summary
+        - documents
+      properties:
+        summary:
+          $ref: '#/components/schemas/BatchSummaryResult'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentResult'
+
+    BatchSummaryResult:
+      type: object
+      required:
+        - totalDocuments
+        - successfulDocuments
+        - failedDocuments
+        - lint
+      properties:
+        totalDocuments:
+          type: integer
+          example: 25
+        successfulDocuments:
+          type: integer
+          example: 24
+        failedDocuments:
+          type: integer
+          example: 1
+        lint:
+          $ref: '#/components/schemas/LintSummary'
+
+    LintSummary:
+      type: object
+      required:
+        - totalIssues
+        - errors
+        - warnings
+        - info
+        - hints
+        - topIssues
+        - passRate
+      properties:
+        totalIssues:
+          type: integer
+          example: 127
+        errors:
+          type: integer
+          example: 5
+        warnings:
+          type: integer
+          example: 45
+        info:
+          type: integer
+          example: 62
+        hints:
+          type: integer
+          example: 15
+        topIssues:
+          type: array
+          items:
+            type: object
+            properties:
+              code:
+                type: string
+                example: oas-tag-defined
+              message:
+                type: string
+                example: Tag not defined
+              severity:
+                type: string
+                example: error
+              count:
+                type: integer
+                example: 12
+        passRate:
+          type: number
+          description: Percentage of documents with zero lint errors
+          example: 84
+
+    DocumentResult:
+      type: object
+      required:
+        - documentId
+        - documentName
+        - status
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        documentName:
+          type: string
+        status:
+          type: string
+          enum: [success, failed]
+        lint:
+          type: object
+          description: Lint result for single-ruleset batches
+        lintResults:
+          type: array
+          description: Per-ruleset lint results for multi-ruleset batches
+          items:
+            type: object
+        error:
+          type: string
+          description: Error message if status is failed
+
+    BatchError:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Machine-readable error code
+          example: batchNotFound
+        message:
+          type: string
+          description: Human-readable error description
+          example: "Batch 550e8400-... not found."

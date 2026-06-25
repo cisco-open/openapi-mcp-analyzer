@@ -1,0 +1,20 @@
+# Test configuration with linting orchestrator disabled
+
+logLevel: info
+uploadPort: 3002
+mcpPort: 3001
+
+datastoreDir: ./datastore
+datastoreQuotaGB: 10
+enableVersioning: true
+enableDeduplication: true
+
+cacheMaxSize: 100
+
+# Linting orchestrator integration - DISABLED
+orchestrator:
+  enabled: false
+  baseUrl: 'http://localhost:3003'
+  timeout: 300000
+  retries: 3
+  retryDelay: 1000
