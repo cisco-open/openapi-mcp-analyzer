@@ -3,7 +3,7 @@
 A Model Context Protocol (MCP) server for analyzing large OpenAPI/Swagger documents (100K–1M+ lines) with AI agents — without overwhelming their context windows.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Status: pre-release](https://img.shields.io/badge/status-1.0.0--rc.3-orange.svg)](CHANGELOG.md)
+[![Status: pre-release](https://img.shields.io/badge/status-1.0.0--rc4-orange.svg)](CHANGELOG.md)
 [![Node.js: >=20.x](https://img.shields.io/badge/Node.js-%3E%3D20.x-brightgreen.svg)](https://nodejs.org/)
 
 Large OpenAPI documents are impractical to feed directly to an LLM. This server keeps documents on disk and exposes targeted query tools — AI agents receive only structured results, never raw OpenAPI content.
@@ -66,17 +66,11 @@ Analyze OpenAPI documents using GitHub Copilot in minutes — no linting setup r
 ### 1. Install and start
 
 ```bash
-# Clone both repos side by side (document-store is a local package dependency)
+# Clone the MCP repo
 git clone https://github.com/cisco-open/openapi-mcp-analyzer.git
-git clone https://github.com/cisco-open/linting-orchestrator.git
 
-# Build the document-store package
-cd linting-orchestrator
-npm install
-npm run build --workspace=@cisco-open/linting-document-store
-
-# Install and start MCP
-cd ../openapi-mcp-analyzer
+# Install and start MCP (document-store is pulled from npm)
+cd openapi-mcp-analyzer
 npm install
 npm run build
 npm start
@@ -278,32 +272,27 @@ Copilot: [calls detect_breaking_changes]
 ### Prerequisites
 
 - Node.js ≥ 20.x
-- Both repos cloned side-by-side:
+- The `@cisco_open/linting-document-store` dependency is pulled from npm automatically via `npm install`.
+- Optional: a local clone of `linting-orchestrator` side-by-side, only if you want to run the `spectifyd` linting daemon from source:
 
 ```
 parent-dir/
 ├── openapi-mcp-analyzer/    ← this repo
-└── linting-orchestrator/    ← companion repo
+└── linting-orchestrator/    ← optional companion repo (linting daemon)
 ```
 
 ### Clone and build
 
 ```bash
 git clone https://github.com/cisco-open/openapi-mcp-analyzer.git
-git clone https://github.com/cisco-open/linting-orchestrator.git ../linting-orchestrator
 
-# Build the local document-store package (required by MCP)
-cd ../linting-orchestrator
-npm install
-npm run build --workspace=@cisco-open/linting-document-store
-
-# Install and build MCP
-cd ../openapi-mcp-analyzer
+# Install and build MCP (document-store is pulled from npm)
+cd openapi-mcp-analyzer
 npm install
 npm run build
 ```
 
-> **Dependency note:** `@cisco-open/linting-document-store` is resolved via a local `file:` path in `package.json`. After pulling changes to the orchestrator repo, rebuild the package there and re-run `npm install` in the MCP directory.
+> **Dependency note:** `@cisco_open/linting-document-store` is resolved from the npm registry (`latest`) in `package.json`. Run `npm install` to pull the latest published version.
 
 ### Development scripts
 

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Renamed npm package to `@cisco_open/openapi-analyzer`
+- Switched the `@cisco_open/linting-document-store` dependency to the published npm package (`latest`) instead of a local `file:` path
+- Updated source imports, docs, scripts, and the publish workflow to the `@cisco_open` npm scope
+
+### Added
+- `scripts/sync-badge.mjs` to automatically sync the README release-status badge with the `package.json` version
+- `prerelease` npm script (sync-badge + build + test:all)
+
 ## [1.0.0-rc3] - 2026-06-25
 
 ### Initial open-source release

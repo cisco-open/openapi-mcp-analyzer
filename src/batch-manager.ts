@@ -13,7 +13,7 @@
  * @module batch-manager
  */
 
-import { DocumentCoordinator } from '@cisco-open/linting-document-store';
+import { DocumentCoordinator } from '@cisco_open/linting-document-store';
 import { OrchestratorClient, LintJobResult, OrchestratorCapacityError, RuleOverrides } from './orchestrator-client.js';
 import { CallbackReceiver, CallbackCancelledError } from './callback-receiver.js';
 import { getLogger } from './logger.js';

@@ -46,7 +46,7 @@ This script:
 # Terminal 1: Orchestrator daemon
 cd ../spectify
 npm install && npm run build
-npm link --workspace=@cisco-open/linting-orchestrator
+npm link --workspace=@cisco_open/linting-orchestrator
 spectifyd
 
 # Terminal 2: MCP (can start before or after spectifyd)

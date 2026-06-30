@@ -8,7 +8,7 @@ import { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mc
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Variables } from '@modelcontextprotocol/sdk/shared/uriTemplate.js';
 import { z } from 'zod';
-import { DocumentCoordinator } from '@cisco-open/linting-document-store';
+import { DocumentCoordinator } from '@cisco_open/linting-document-store';
 import { OpenAPIAnalyzer } from './analyzer.js';
 import { OpenAPIExtractor } from './extractor.js';
 import { OrchestratorClient, OrchestratorCapacityError } from './orchestrator-client.js';

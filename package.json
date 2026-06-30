@@ -1,6 +1,6 @@
 {
-  "name": "@cisco-open/openapi-mcp-analyzer",
-  "version": "1.0.0-rc3",
+  "name": "@cisco_open/openapi-analyzer",
+  "version": "1.0.0-rc4",
   "description": "OpenAPI MCP Analyzer for OpenAPI Documents",
   "type": "module",
   "bin": {
@@ -16,6 +16,8 @@
     "dump": "node tools/create-dump.js",
     "changelog": "node tools/create-changelog.js",
     "changelog:batch": "node tools/generate-minor-changelogs.js",
+    "sync-badge": "node scripts/sync-badge.mjs",
+    "prerelease": "npm run sync-badge && npm run build && npm run test:all",
     "release": "node tools/create-release.js",
     "test": "bats tests/test-tools.bats && bats tests/test-orchestrator-integration.bats && bats tests/test-oasdiff-integration.bats",
     "test:base": "bats tests/test-tools.bats",
@@ -46,7 +48,7 @@
     "url": "https://github.com/cisco-open/openapi-mcp-analyzer/issues"
   },
   "dependencies": {
-    "@cisco-open/linting-document-store": "file:../spectify/packages/document-store",
+    "@cisco_open/linting-document-store": "latest",
     "@fastify/cors": "^10.0.1",
     "@modelcontextprotocol/sdk": "^1.0.4",
     "ajv": "^8.17.1",

@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish @cisco-open/openapi-mcp-analyzer
+    name: Publish @cisco_open/openapi-analyzer
     runs-on: ubuntu-latest
 
     steps:
