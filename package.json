@@ -1,6 +1,6 @@
 {
   "name": "@cisco_open/openapi-analyzer",
-  "version": "1.0.0-rc4",
+  "version": "1.0.0-rc.4",
   "description": "OpenAPI MCP Analyzer for OpenAPI Documents",
   "type": "module",
   "bin": {
