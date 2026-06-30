@@ -4,7 +4,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import { DocumentCoordinator } from '@cisco-open/linting-document-store';
+import { DocumentCoordinator } from '@cisco_open/linting-document-store';
 import { OpenAPIAnalyzer } from './analyzer.js';
 import { OpenAPIExtractor } from './extractor.js';
 import { createUploadServer } from './upload-server.js';

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Fastify from 'fastify';
-import { DocumentCoordinator } from '@cisco-open/linting-document-store';
+import { DocumentCoordinator } from '@cisco_open/linting-document-store';
 import { CallbackReceiver } from './callback-receiver.js';
 import { OrchestratorClient } from './orchestrator-client.js';
 import { BatchManager, BatchError, CreateBatchRequest, BatchStatus } from './batch-manager.js';

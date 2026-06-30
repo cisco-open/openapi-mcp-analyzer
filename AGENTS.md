@@ -49,16 +49,7 @@ This is a Model Context Protocol (MCP) server that analyzes large OpenAPI/Swagge
 git clone https://github.com/cisco-open/openapi-mcp-analyzer.git
 cd openapi-mcp-analyzer
 
-# Clone orchestrator monorepo next to MCP (used by local file dependency)
-git clone https://github.com/cisco-open/linting-orchestrator.git ../linting-orchestrator
-
-# Build document-store package first
-cd ../linting-orchestrator
-npm install
-npm run build --workspace=@cisco-open/linting-document-store
-
-# Install dependencies
-cd ../openapi-mcp-analyzer
+# Install dependencies (document-store is pulled from npm)
 npm install
 
 # Build TypeScript
@@ -135,10 +126,10 @@ npm start
 
 ## Document Store Package
 
-This project consumes the document-store library from the linting orchestrator monorepo as a local package dependency.
+This project consumes the document-store library as a published npm package.
 
-**Dependency**: `@cisco-open/linting-document-store`  
-**Resolution mode**: `file:../spectify/packages/document-store` _(TODO: update to `file:../linting-orchestrator/packages/document-store` once local repo is renamed)_  
+**Dependency**: `@cisco_open/linting-document-store`  
+**Resolution mode**: npm registry (`latest`)  
 **Repository**: https://github.com/cisco-open/linting-orchestrator
 
 **Key Integration Points:**
@@ -146,27 +137,21 @@ This project consumes the document-store library from the linting orchestrator m
 - `DocumentCache` - In-memory LRU cache (1h TTL, max 100 docs)
 - `DatastoreManager` - Persistent storage with versioning and quota
 
-**Local package update workflow:**
+**Package update workflow:**
 
 ```bash
-# Rebuild document-store after changes in orchestrator repo
-cd ../linting-orchestrator
-npm run build --workspace=@cisco-open/linting-document-store
-
-# Re-install in MCP if package metadata changed
-cd ../openapi-mcp-analyzer
-npm install
+# Pull the latest published document-store
+npm install @cisco_open/linting-document-store@latest
 ```
 
 **Import Examples:**
 ```typescript
-import { DocumentCoordinator } from '@cisco-open/linting-document-store';
+import { DocumentCoordinator } from '@cisco_open/linting-document-store';
 ```
 
 **Important Notes:**
-- Import from `@cisco-open/linting-document-store` package exports, not relative build paths
-- Rebuild the package in `../linting-orchestrator` after pulling updates to document-store
-- Keep MCP and orchestrator checkouts side-by-side unless you also update the `file:` dependency path
+- Import from `@cisco_open/linting-document-store` package exports, not relative build paths
+- Run `npm install` to pull the published package; no side-by-side checkout required
 
 ## Code Style & Conventions
 

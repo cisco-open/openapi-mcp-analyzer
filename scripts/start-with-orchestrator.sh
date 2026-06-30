@@ -7,7 +7,7 @@
 # MCP OpenAPI Analyzer + Linting Orchestrator launch script.
 #
 # Starts the linting orchestrator daemon (`spectifyd`) and the MCP server in
-# the correct order. The orchestrator ships in the `@cisco-open/linting-orchestrator`
+# the correct order. The orchestrator ships in the `@cisco_open/linting-orchestrator`
 # package (https://github.com/cisco-open/linting-orchestrator).
 
 set -e
@@ -135,15 +135,15 @@ else
     echo -e "${YELLOW}MCP will start without the orchestrator (graceful degradation)${NC}\n"
   else
     # Start the orchestrator daemon (spectifyd) shipped by
-    # @cisco-open/linting-orchestrator. The CLI auto-resolves the rulesets path.
-    echo -e "${GRAY}   Using spectifyd binary from @cisco-open/linting-orchestrator${NC}"
+    # @cisco_open/linting-orchestrator. The CLI auto-resolves the rulesets path.
+    echo -e "${GRAY}   Using spectifyd binary from @cisco_open/linting-orchestrator${NC}"
 
     # Check if spectifyd is available on PATH
     if ! command -v spectifyd &> /dev/null; then
       echo -e "${RED}⚠️  spectifyd binary not found on PATH${NC}"
       echo -e "${GRAY}   Install it from the orchestrator monorepo:${NC}"
       echo -e "${GRAY}     cd $ORCHESTRATOR_PATH && npm install && npm run build${NC}"
-      echo -e "${GRAY}     npm link --workspace=@cisco-open/linting-orchestrator${NC}\n"
+      echo -e "${GRAY}     npm link --workspace=@cisco_open/linting-orchestrator${NC}\n"
       echo -e "${YELLOW}MCP will start without the orchestrator (graceful degradation)${NC}\n"
     else
       echo -e "${GRAY}   Starting spectifyd...${NC}"
