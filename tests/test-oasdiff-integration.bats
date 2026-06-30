@@ -1,4 +1,9 @@
 #!/usr/bin/env bats
+
+# Copyright 2026 Cisco Systems, Inc. and its affiliates
+#
+# SPDX-License-Identifier: Apache-2.0
+
 # Integration tests for oasdiff document comparison tools
 # Tests compare_documents and detect_breaking_changes MCP tools
 #

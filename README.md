@@ -446,4 +446,4 @@ See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for details.
+This software is licensed under the Apache License 2.0. See [LICENSE](LICENSE) for details.
