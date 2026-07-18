@@ -3,7 +3,7 @@
   "info": {
     "title": "Xquik API",
     "version": "1.0",
-    "description": "Compact OpenAPI sample for X social data lookups."
+    "description": "Compact OpenAPI sample for X social data lookups. Xquik is an independent third-party service. Not affiliated with X Corp. \"Twitter\" and \"X\" are trademarks of X Corp."
   },
   "servers": [
     {
@@ -24,6 +24,7 @@
         "operationId": "searchTweets",
         "tags": ["Tweets"],
         "summary": "Search tweets by query, Tweet ID, X status URL, or account date window",
+        "security": [{ "apiKey": [] }, { "oauthBearer": [] }, {}],
         "parameters": [
           {
             "name": "q",
@@ -84,6 +85,7 @@
         "operationId": "getUser",
         "tags": ["Users"],
         "summary": "Get user profile with follower counts and verification",
+        "security": [{ "apiKey": [] }, { "oauthBearer": [] }, {}],
         "parameters": [
           {
             "name": "id",
@@ -121,6 +123,7 @@
         "operationId": "getTrends",
         "tags": ["Trends"],
         "summary": "Get trending hashtags and topics by region",
+        "security": [{ "apiKey": [] }, { "oauthBearer": [] }, {}],
         "parameters": [
           {
             "name": "woeid",
@@ -212,22 +215,34 @@
     "schemas": {
       "PaginatedTweets": {
         "type": "object",
-        "required": ["tweets"],
+        "required": ["tweets", "has_next_page", "next_cursor"],
         "properties": {
           "tweets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Tweet"
+              "$ref": "#/components/schemas/SearchTweet"
             }
           },
-          "nextCursor": {
-            "type": ["string", "null"]
+          "has_next_page": {
+            "type": "boolean"
+          },
+          "next_cursor": {
+            "type": "string"
           }
         }
       },
-      "Tweet": {
+      "SearchTweet": {
         "type": "object",
-        "required": ["id", "text", "author"],
+        "required": [
+          "id",
+          "text",
+          "retweetCount",
+          "replyCount",
+          "likeCount",
+          "quoteCount",
+          "viewCount",
+          "bookmarkCount"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -241,12 +256,30 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "likeCount": {
+            "type": "integer"
+          },
+          "retweetCount": {
+            "type": "integer"
+          },
+          "replyCount": {
+            "type": "integer"
+          },
+          "quoteCount": {
+            "type": "integer"
+          },
+          "viewCount": {
+            "type": "integer"
+          },
+          "bookmarkCount": {
+            "type": "integer"
           }
         }
       },
       "UserProfile": {
         "type": "object",
-        "required": ["id", "username"],
+        "required": ["id", "username", "name"],
         "properties": {
           "id": {
             "type": "string"
@@ -254,10 +287,14 @@
           "username": {
             "type": "string"
           },
-          "displayName": {
+          "name": {
             "type": "string"
           },
-          "followersCount": {
+          "followers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "following": {
             "type": "integer",
             "minimum": 0
           },
@@ -268,7 +305,7 @@
       },
       "TrendsResponse": {
         "type": "object",
-        "required": ["trends"],
+        "required": ["trends", "total", "woeid"],
         "properties": {
           "trends": {
             "type": "array",
@@ -282,21 +319,37 @@
                 "query": {
                   "type": "string"
                 },
-                "tweetVolume": {
-                  "type": ["integer", "null"],
-                  "minimum": 0
+                "description": {
+                  "type": "string"
+                },
+                "rank": {
+                  "type": "integer"
                 }
               }
             }
+          },
+          "total": {
+            "type": "integer"
+          },
+          "woeid": {
+            "type": "integer"
           }
         }
       },
       "Error": {
         "type": "object",
-        "required": ["error", "message"],
+        "required": ["error"],
         "properties": {
           "error": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": true
+              }
+            ]
           },
           "message": {
             "type": "string"

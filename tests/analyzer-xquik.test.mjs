@@ -30,6 +30,11 @@ test('analyzes the compact Xquik OpenAPI example', async () => {
     operations.map((operation) => operation.operationId).sort(),
     ['getTrends', 'getUser', 'searchTweets'],
   );
+  assert.ok(
+    operations.every((operation) =>
+      operation.security.some((entry) => Object.keys(entry).length === 0),
+    ),
+  );
   assert.deepEqual(analyzer.getStatistics(doc), {
     totalOperations: 3,
     operationsByMethod: { GET: 3 },
@@ -42,4 +47,13 @@ test('analyzes the compact Xquik OpenAPI example', async () => {
     analyzer.getSecuritySchemes(doc).map((scheme) => scheme.name).sort(),
     ['apiKey', 'oauthBearer'],
   );
+  assert.equal(
+    doc.content.components.schemas.PaginatedTweets.properties.tweets.items.$ref,
+    '#/components/schemas/SearchTweet',
+  );
+  assert.deepEqual(doc.content.components.schemas.PaginatedTweets.required, [
+    'tweets',
+    'has_next_page',
+    'next_cursor',
+  ]);
 });
