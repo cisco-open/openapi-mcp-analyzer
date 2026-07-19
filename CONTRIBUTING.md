@@ -1,6 +1,6 @@
 # How to Contribute
 
-Thanks for your interest in contributing to the linting orchestrator! Here are a few
+Thanks for your interest in contributing to the OpenAPI MCP Analyzer! Here are a few
 general guidelines on contributing and reporting bugs that we ask you to review.
 Following these guidelines helps to communicate that you respect the time of the
 contributors managing and developing this open source project. In return, they
@@ -18,7 +18,7 @@ in any real-time space e.g., Slack, Discord, etc.
 
 Before reporting a new issue, please ensure that the issue was not already
 reported or fixed by searching through our [issues
-list](https://github.com/cisco-open/linting-orchestrator/issues).
+list](https://github.com/cisco-open/openapi-mcp-analyzer/issues).
 
 When creating a new issue, please be sure to include a **title and clear
 description**, as much relevant information as possible, and, if possible, a
@@ -39,20 +39,20 @@ major version release.
 
 ## Other Ways to Contribute
 
-We welcome anyone that wants to contribute to the linting orchestrator to triage and
+We welcome anyone that wants to contribute to the OpenAPI MCP Analyzer to triage and
 reply to open issues to help troubleshoot and fix existing bugs. Here is what
 you can do:
 
-- Help ensure that existing issues follows the recommendations from the
+- Help ensure that existing issues follow the recommendations from the
   _[Reporting Issues](#reporting-issues)_ section, providing feedback to the
   issue's author on what might be missing.
-- Review and update the existing content of our
-  [Wiki](https://github.com/cisco-open/linting-orchestrator/issues) with up-to-date
-  instructions and code samples.
-- Review existing pull requests, and testing patches against real existing
-  applications that use the linting orchestrator.
+- Review and update the existing content in our
+  [documentation](https://github.com/cisco-open/openapi-mcp-analyzer/tree/main/docs)
+  with up-to-date instructions and code samples.
+- Review existing pull requests, and test patches against real applications that use
+  the OpenAPI MCP Analyzer.
 - Write a test, or add a missing test case to an existing test.
 
-Thanks again for your interest on contributing to the linting orchestrator!
+Thanks again for your interest in contributing to the OpenAPI MCP Analyzer!
 
 :heart:
