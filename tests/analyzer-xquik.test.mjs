@@ -56,4 +56,15 @@ test('analyzes the compact Xquik OpenAPI example', async () => {
     'has_next_page',
     'next_cursor',
   ]);
+  assert.deepEqual(
+    doc.content.paths['/api/v1/x/tweets/search'].get.parameters.map(
+      (parameter) => parameter.name,
+    ),
+    ['q', 'queryType', 'cursor', 'sinceTime', 'untilTime', 'limit'],
+  );
+  assert.deepEqual(
+    doc.content.components.schemas.Error.properties.error.oneOf[1].required,
+    ['message', 'type', 'code'],
+  );
+  assert.equal('message' in doc.content.components.schemas.Error.properties, false);
 });

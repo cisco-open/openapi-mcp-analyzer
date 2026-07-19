@@ -48,6 +48,35 @@
             }
           },
           {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "Pagination cursor from the previous response.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sinceTime",
+            "in": "query",
+            "required": false,
+            "description": "Only return tweets after this ISO 8601 timestamp.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "untilTime",
+            "in": "query",
+            "required": false,
+            "description": "Only return tweets before this ISO 8601 timestamp.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -347,12 +376,20 @@
               },
               {
                 "type": "object",
-                "additionalProperties": true
+                "required": ["message", "type", "code"],
+                "properties": {
+                  "message": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
               }
             ]
-          },
-          "message": {
-            "type": "string"
           }
         }
       }
